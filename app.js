@@ -18,6 +18,7 @@ $(function () {
     "/workspace/.motd.v86.txt": "v86 Tiny Linux (jbo wiki)\nShared /workspace/ mounted from wiki VFS.\n",
     "/workspace/.shrc": "clear\ncat /workspace/.motd.v86.txt"
   };
+  var dshrcPath = "/workspace/.dshrc";
   var term = null;
   var v86Emu = null;
 
@@ -46,6 +47,15 @@ $(function () {
     });
   }
 
+  function runV86Snippet(code) {
+    var encoded = btoa(unescape(encodeURIComponent(code)));
+    var sourcePath = "/workspace/.wiki-run.jbo";
+    v86Emu.keyboard_send_text(
+      "printf '%s' '" + encoded + "' | base64 -d > " + sourcePath +
+      " && jbo --run " + sourcePath + "\n"
+    );
+  }
+
   function loadPage(slug) {
     var entry = pages.find(function (p) { return p.slug === slug; }) || { file: "pages/" + slug + ".md" };
     $.get(entry.file)
@@ -58,7 +68,7 @@ $(function () {
           var $btn = $('<button type="button" style="float:right;margin:4px;padding:2px 8px;cursor:pointer;">Run</button>');
           $btn.on("click", function () {
             if (v86Emu) {
-              v86Emu.keyboard_send_text(code + "\n");
+              runV86Snippet(code);
             } else if (term) {
               term.echo("jbo> jbo --run");
               runJboSnippet(code);
@@ -113,10 +123,12 @@ $(function () {
             shrcSent = true;
             clearInterval(timer);
             var cmds = ["mkdir -p /workspace"];
-            (vfs["/workspace"] || []).forEach(function (name) {
+            [".motd.v86.txt", ".shrc"].forEach(function (name) {
               var b64 = btoa(vfs["/workspace/" + name] || "");
               cmds.push("echo " + b64 + " | base64 -d > /workspace/" + name);
             });
+            cmds.push("clear");
+            cmds.push("cat /workspace/.shrc");
             cmds.push("sh /workspace/.shrc");
             emu.keyboard_send_text(cmds.join(" && ") + "\n");
           }
@@ -191,9 +203,9 @@ $(function () {
     }
   });
 
-  /* Execute /workspace/.dshrc on shell load */
-  if (typeof vfs["/workspace/.dshrc"] === "string") {
-    vfs["/workspace/.dshrc"].split(/\n+/).forEach(function (line) {
+  /* Execute the browser shell's /workspace/.dshrc on shell load. */
+  if (typeof vfs[dshrcPath] === "string") {
+    vfs[dshrcPath].split(/\n+/).forEach(function (line) {
       line = $.trim(line);
       if (line) term.exec(line, true);
     });
