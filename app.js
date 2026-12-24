@@ -57,7 +57,7 @@ $(function () {
 
   term = $("#console-term").terminal({
     help: function () {
-      this.echo("Commands: help, ls [dir], cd <dir>, pwd, cat <file>, open <slug>, jbo [--run] <file|--eval>, clear");
+      this.echo("Glorified jbo interpreter & FS shell. Commands: help, ls [dir], cd [dir], pwd, cat <file>, open <slug>, jbo [--run] <file|--eval>, v86, clear");
     },
     pwd: function () { this.echo(cwd); },
     ls: function (arg) {
@@ -72,12 +72,14 @@ $(function () {
       else this.error("cd: no such directory: " + (arg || "/"));
     },
     cat: function (arg) {
+      if (!arg) { this.error("Usage: cat <file>"); return; }
       var fp = resolvePath(arg);
       if (typeof vfs[fp] === "string") this.echo(vfs[fp]);
-      else this.error("cat: " + (arg || "") + ": No such file");
+      else this.error("cat: " + arg + ": No such file");
     },
     open: function (slug) {
-      if (slug) window.location.hash = "#/" + slug;
+      if (!slug) { this.error("Usage: open <slug>"); return; }
+      window.location.hash = "#/" + slug;
     },
     jbo: function () {
       var args = Array.prototype.slice.call(arguments).join(" ");
@@ -88,9 +90,32 @@ $(function () {
         if (last && typeof vfs[resolvePath(last)] === "string") runJboSnippet(vfs[resolvePath(last)]);
         else this.echo('Usage: jbo --run <file> | jbo --eval "..."');
       }
+    },
+    v86: function () {
+      var self = this;
+      self.echo("Downloading & booting tiny v86 Linux (~6 MB)...");
+      var $box = $('<div id="v86-modal" style="position:fixed;inset:40px;background:#000;border:1px solid #58a6ff;z-index:9999;display:flex;flex-direction:column;">' +
+        '<div style="padding:6px 10px;background:#161b22;color:#e6edf3;display:flex;justify-content:space-between;"><span>v86 Tiny Linux</span><button id="v86-close" type="button">Close</button></div>' +
+        '<div id="v86-screen" style="flex:1;overflow:auto;color:#ccc;font-family:monospace;padding:8px;"><div></div><canvas style="display:none;"></canvas></div></div>');
+      $("body").append($box);
+      $("#v86-close").on("click", function () { $box.remove(); });
+      $.getScript("https://copy.sh/v86/build/libv86.js")
+        .done(function () {
+          new window.V86Starter({
+            wasm_path: "https://copy.sh/v86/build/v86.wasm",
+            memory_size: 32 * 1024 * 1024,
+            vga_memory_size: 2 * 1024 * 1024,
+            screen_container: document.getElementById("v86-screen"),
+            bios: { url: "https://copy.sh/v86/bios/seabios.bin" },
+            vga_bios: { url: "https://copy.sh/v86/bios/vgabios.bin" },
+            cdrom: { url: "https://copy.sh/v86/images/linux.iso" },
+            autostart: true
+          });
+        })
+        .fail(function () { self.error("Failed to load libv86.js"); $box.remove(); });
     }
   }, {
-    greetings: "jbo wiki console (jQuery Terminal). Type 'help', 'ls', or 'open <slug>'.",
+    greetings: "jbo wiki console — glorified jbo interpreter & FS shell (not real bash/zsh). Type 'help', 'ls', or 'v86'.",
     prompt: "jbo> ",
     checkArity: false,
     completion: function (string, callback) {
@@ -100,7 +125,7 @@ $(function () {
       if (parts[0] === "ls" || parts[0] === "cd" || parts[0] === "cat" || parts[0] === "jbo") {
         return callback(Array.isArray(vfs[cwd]) ? vfs[cwd] : []);
       }
-      callback(["help", "ls", "cd", "pwd", "cat", "open", "jbo", "clear"]);
+      callback(["help", "ls", "cd", "pwd", "cat", "open", "jbo", "v86", "clear"]);
     }
   });
 
