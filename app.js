@@ -40,6 +40,25 @@ $(function () {
     $("#theme-css").attr("href", $(this).val());
   });
 
+  $("#console-cmd").on("keydown", function (e) {
+    if (e.key !== "Tab") return;
+    e.preventDefault();
+    var val = $(this).val();
+    var cmds = ["help", "ls", "open", "clear"];
+    var parts = val.split(/\s+/);
+    var list = (parts.length <= 1 && !val.endsWith(" ")) ? cmds :
+               (parts[0] === "open" ? pages.map(function (p) { return p.slug; }) : []);
+    var prefix = val.endsWith(" ") ? "" : (parts[parts.length - 1] || "");
+    var matches = list.filter(function (item) { return item.indexOf(prefix) === 0; });
+    if (matches.length === 1) {
+      var head = parts.length <= 1 && !val.endsWith(" ") ? "" : parts.slice(0, -1).join(" ") + (val.endsWith(" ") ? "" : " ");
+      if (val.endsWith(" ")) head = val;
+      $(this).val(head + matches[0] + (head === "" && matches[0] === "open" ? " " : ""));
+    } else if (matches.length > 1) {
+      logLine(matches.join("  "));
+    }
+  });
+
   $("#console-form").on("submit", function (e) {
     e.preventDefault();
     var raw = $.trim($("#console-cmd").val());
