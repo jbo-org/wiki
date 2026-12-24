@@ -92,6 +92,7 @@ $(function () {
   }, {
     greetings: "jbo wiki console (jQuery Terminal). Type 'help', 'ls', or 'open <slug>'.",
     prompt: "jbo> ",
+    checkArity: false,
     completion: function (string, callback) {
       var cmd = this.get_command();
       var parts = cmd.trim().split(/\s+/);
