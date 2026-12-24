@@ -19,6 +19,7 @@ $(function () {
     "/workspace/.shrc": "clear\ncat /workspace/.motd.v86.txt"
   };
   var term = null;
+  var v86Emu = null;
 
   function resolvePath(p) {
     if (!p || p === ".") return cwd;
@@ -56,7 +57,12 @@ $(function () {
           var code = $pre.text().trim();
           var $btn = $('<button type="button" style="float:right;margin:4px;padding:2px 8px;cursor:pointer;">Run</button>');
           $btn.on("click", function () {
-            if (term) { term.echo("jbo> jbo --run"); runJboSnippet(code); }
+            if (v86Emu) {
+              v86Emu.keyboard_send_text(code + "\n");
+            } else if (term) {
+              term.echo("jbo> jbo --run");
+              runJboSnippet(code);
+            }
           });
           $pre.prepend($btn);
         });
@@ -76,6 +82,7 @@ $(function () {
     $console.append($v86);
     $("#v86-screen").focus();
     $("#v86-close").on("click", function () {
+      v86Emu = null;
       $v86.remove();
       $("#console-term").show();
     });
@@ -93,6 +100,7 @@ $(function () {
           cdrom: { url: "v86/linux.iso" },
           autostart: true
         });
+        v86Emu = emu;
         var shrcSent = false;
         var timer = setInterval(function () {
           if (shrcSent || !document.getElementById("v86-screen")) { clearInterval(timer); return; }
