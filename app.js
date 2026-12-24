@@ -102,6 +102,9 @@ $(function () {
           autostart: true
         });
         v86Emu = emu;
+        var scr = document.getElementById("v86-screen");
+        new MutationObserver(function () { scr.scrollTop = scr.scrollHeight; })
+          .observe(scr, { childList: true, subtree: true, characterData: true });
         var shrcSent = false;
         var timer = setInterval(function () {
           if (shrcSent || !document.getElementById("v86-screen")) { clearInterval(timer); return; }
@@ -111,8 +114,8 @@ $(function () {
             clearInterval(timer);
             var cmds = ["mkdir -p /workspace"];
             (vfs["/workspace"] || []).forEach(function (name) {
-              var body = (vfs["/workspace/" + name] || "").replace(/'/g, "'\\''");
-              cmds.push("printf '%s\\n' '" + body + "' > '/workspace/" + name + "'");
+              var b64 = btoa(vfs["/workspace/" + name] || "");
+              cmds.push("echo " + b64 + " | base64 -d > /workspace/" + name);
             });
             cmds.push("sh /workspace/.shrc");
             emu.keyboard_send_text(cmds.join(" && ") + "\n");
