@@ -79,7 +79,8 @@ $(function () {
     $.getScript("https://copy.sh/v86/build/libv86.js")
       .done(function () {
         var memMb = (!navigator.deviceMemory || navigator.deviceMemory >= 2) ? 512 : 128;
-        new window.V86Starter({
+        var V86Ctor = window.V86 || window.V86Starter;
+        new V86Ctor({
           wasm_path: "https://copy.sh/v86/build/v86.wasm",
           memory_size: memMb * 1024 * 1024,
           vga_memory_size: 2 * 1024 * 1024,
