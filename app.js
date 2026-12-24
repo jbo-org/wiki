@@ -76,18 +76,18 @@ $(function () {
       $v86.remove();
       $("#console-term").show();
     });
-    $.getScript("https://copy.sh/v86/build/libv86.js")
+    $.getScript("v86/libv86.js")
       .done(function () {
         var memMb = (!navigator.deviceMemory || navigator.deviceMemory >= 2) ? 512 : 128;
         var V86Ctor = window.V86 || window.V86Starter;
         new V86Ctor({
-          wasm_path: "https://copy.sh/v86/build/v86.wasm",
+          wasm_path: "v86/v86.wasm",
           memory_size: memMb * 1024 * 1024,
           vga_memory_size: 2 * 1024 * 1024,
           screen_container: document.getElementById("v86-screen"),
-          bios: { url: "https://copy.sh/v86/bios/seabios.bin" },
-          vga_bios: { url: "https://copy.sh/v86/bios/vgabios.bin" },
-          cdrom: { url: "https://copy.sh/v86/images/linux.iso" },
+          bios: { url: "v86/seabios.bin" },
+          vga_bios: { url: "v86/vgabios.bin" },
+          cdrom: { url: "v86/linux.iso" },
           autostart: true
         });
       })
