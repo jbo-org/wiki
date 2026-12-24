@@ -1,11 +1,20 @@
 $(function () {
   var pages = [];
-  var cwd = "/pages";
+  var cwd = "/workspace";
   var vfs = {
-    "/": ["pages", "examples"],
+    "/": ["pages", "examples", "workspace"],
     "/pages": ["index.md", "language.md", "stdlib.md"],
     "/examples": ["hello.jbo"],
-    "/examples/hello.jbo": 'cusku "coi rodo".\n1 + 2 * 3.\n'
+    "/examples/hello.jbo": 'cusku "coi rodo".\n1 + 2 * 3.\n',
+    "/workspace": ["motd.txt", ".dshrc"],
+    "/workspace/motd.txt": [
+      "jbo wiki console",
+      "This is a glorified jbo interpreter & FS shell (not real bash/zsh).",
+      "Type 'help' for commands.",
+      "Type 'ls' to list files.",
+      "Type 'v86' to boot a tiny Linux VM in this console."
+    ].join("\n"),
+    "/workspace/.dshrc": "cat /workspace/motd.txt"
   };
   var term = null;
 
@@ -55,9 +64,42 @@ $(function () {
       });
   }
 
+  function bootV86() {
+    var $console = $(".console");
+    $("#console-term").hide();
+    var $v86 = $('<div id="v86-wrap" style="height:100%;display:flex;flex-direction:column;background:#000;">' +
+      '<div style="padding:4px 8px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;font-size:12px;">' +
+      '<span>v86 Tiny Linux</span><button id="v86-close" type="button">Exit v86</button></div>' +
+      '<div id="v86-screen" style="flex:1;overflow:auto;color:#ccc;font-family:monospace;padding:8px;"><div>loading...</div><canvas style="display:none;"></canvas></div></div>');
+    $console.append($v86);
+    $("#v86-close").on("click", function () {
+      $v86.remove();
+      $("#console-term").show();
+    });
+    $.getScript("https://copy.sh/v86/build/libv86.js")
+      .done(function () {
+        var memMb = (!navigator.deviceMemory || navigator.deviceMemory >= 2) ? 512 : 128;
+        new window.V86Starter({
+          wasm_path: "https://copy.sh/v86/build/v86.wasm",
+          memory_size: memMb * 1024 * 1024,
+          vga_memory_size: 2 * 1024 * 1024,
+          screen_container: document.getElementById("v86-screen"),
+          bios: { url: "https://copy.sh/v86/bios/seabios.bin" },
+          vga_bios: { url: "https://copy.sh/v86/bios/vgabios.bin" },
+          cdrom: { url: "https://copy.sh/v86/images/linux.iso" },
+          autostart: true
+        });
+      })
+      .fail(function () {
+        $v86.remove();
+        $("#console-term").show();
+        term.error("Failed to load libv86.js");
+      });
+  }
+
   term = $("#console-term").terminal({
     help: function () {
-      this.echo("Glorified jbo interpreter & FS shell. Commands: help, ls [dir], cd [dir], pwd, cat <file>, open <slug>, jbo [--run] <file|--eval>, v86, clear");
+      this.echo("Commands: help, ls [dir], cd [dir], pwd, cat <file>, open <slug>, jbo [--run] <file|--eval>, v86, clear");
     },
     pwd: function () { this.echo(cwd); },
     ls: function (arg) {
@@ -92,31 +134,10 @@ $(function () {
       }
     },
     v86: function () {
-      var self = this;
-      self.echo("Downloading & booting tiny v86 Linux (~6 MB)...");
-      var $box = $('<div id="v86-modal" style="position:fixed;inset:40px;background:#000;border:1px solid #58a6ff;z-index:9999;display:flex;flex-direction:column;">' +
-        '<div style="padding:6px 10px;background:#161b22;color:#e6edf3;display:flex;justify-content:space-between;"><span>v86 Tiny Linux</span><button id="v86-close" type="button">Close</button></div>' +
-        '<div id="v86-screen" style="flex:1;overflow:auto;color:#ccc;font-family:monospace;padding:8px;"><div></div><canvas style="display:none;"></canvas></div></div>');
-      $("body").append($box);
-      $("#v86-close").on("click", function () { $box.remove(); });
-      $.getScript("https://copy.sh/v86/build/libv86.js")
-        .done(function () {
-          var memMb = (!navigator.deviceMemory || navigator.deviceMemory >= 2) ? 512 : 128;
-          new window.V86Starter({
-            wasm_path: "https://copy.sh/v86/build/v86.wasm",
-            memory_size: memMb * 1024 * 1024,
-            vga_memory_size: 2 * 1024 * 1024,
-            screen_container: document.getElementById("v86-screen"),
-            bios: { url: "https://copy.sh/v86/bios/seabios.bin" },
-            vga_bios: { url: "https://copy.sh/v86/bios/vgabios.bin" },
-            cdrom: { url: "https://copy.sh/v86/images/linux.iso" },
-            autostart: true
-          });
-        })
-        .fail(function () { self.error("Failed to load libv86.js"); $box.remove(); });
+      bootV86();
     }
   }, {
-    greetings: "jbo wiki console — glorified jbo interpreter & FS shell (not real bash/zsh). Type 'help', 'ls', or 'v86'.",
+    greetings: false,
     prompt: "jbo> ",
     checkArity: false,
     completion: function (string, callback) {
@@ -129,6 +150,14 @@ $(function () {
       callback(["help", "ls", "cd", "pwd", "cat", "open", "jbo", "v86", "clear"]);
     }
   });
+
+  /* Execute /workspace/.dshrc on shell load */
+  if (typeof vfs["/workspace/.dshrc"] === "string") {
+    vfs["/workspace/.dshrc"].split(/\n+/).forEach(function (line) {
+      line = $.trim(line);
+      if (line) term.exec(line, true);
+    });
+  }
 
   $.getJSON("pages/manifest.json").done(function (data) {
     pages = data;
