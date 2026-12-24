@@ -6,7 +6,7 @@ $(function () {
     "/pages": ["index.md", "language.md", "stdlib.md"],
     "/examples": ["hello.jbo"],
     "/examples/hello.jbo": 'cusku "coi rodo".\n1 + 2 * 3.\n',
-    "/workspace": ["motd.txt", ".dshrc"],
+    "/workspace": ["motd.txt", ".dshrc", ".motd.v86.txt", ".shrc"],
     "/workspace/motd.txt": [
       "jbo wiki console",
       "This is a glorified jbo interpreter & FS shell (not real bash/zsh).",
@@ -14,7 +14,9 @@ $(function () {
       "Type 'ls' to list files.",
       "Type 'v86' to boot a tiny Linux VM in this console."
     ].join("\n"),
-    "/workspace/.dshrc": "cat /workspace/motd.txt"
+    "/workspace/.dshrc": "cat /workspace/motd.txt",
+    "/workspace/.motd.v86.txt": "v86 Tiny Linux (jbo wiki)\nShared /workspace/ mounted from wiki VFS.\n",
+    "/workspace/.shrc": "clear\ncat /workspace/.motd.v86.txt"
   };
   var term = null;
 
@@ -98,9 +100,13 @@ $(function () {
           if (txt.indexOf("/root%") !== -1 || txt.indexOf("# ") !== -1) {
             shrcSent = true;
             clearInterval(timer);
-            emu.keyboard_send_text(
-              "mkdir -p /workspace && printf 'v86 Tiny Linux (jbo wiki)\\nType ls, uname -a, or explore /workspace.\\n' > /workspace/.motd.v86.txt && printf 'clear\\ncat /workspace/.motd.v86.txt\\n' > /workspace/.shrc && sh /workspace/.shrc\n"
-            );
+            var cmds = ["mkdir -p /workspace"];
+            (vfs["/workspace"] || []).forEach(function (name) {
+              var body = (vfs["/workspace/" + name] || "").replace(/'/g, "'\\''");
+              cmds.push("printf '%s\\n' '" + body + "' > '/workspace/" + name + "'");
+            });
+            cmds.push("sh /workspace/.shrc");
+            emu.keyboard_send_text(cmds.join(" && ") + "\n");
           }
         }, 500);
       })
