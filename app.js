@@ -98,6 +98,7 @@ $(function () {
           bios: { url: "v86/seabios.bin" },
           vga_bios: { url: "v86/vgabios.bin" },
           cdrom: { url: "v86/linux.iso" },
+          disable_speaker: true,
           autostart: true
         });
         v86Emu = emu;
