@@ -122,11 +122,19 @@ $(function () {
       this.echo("Commands: help, ls [dir], cd [dir], pwd, cat <file>, open <slug>, jbo [--run] <file|--eval>, v86, clear");
     },
     pwd: function () { this.echo(cwd); },
-    ls: function (arg) {
-      var target = resolvePath(arg);
-      if (Array.isArray(vfs[target])) this.echo(vfs[target].join("  "));
-      else if (vfs[target] !== undefined) this.echo(target);
-      else this.error("ls: cannot access '" + (arg || "") + "': No such file or directory");
+    ls: function () {
+      var args = Array.prototype.slice.call(arguments);
+      var showAll = false, dirArg = null;
+      args.forEach(function (a) {
+        if (a === "-f" || a === "-a") showAll = true;
+        else if (a) dirArg = a;
+      });
+      var target = resolvePath(dirArg);
+      if (Array.isArray(vfs[target])) {
+        var list = showAll ? vfs[target] : vfs[target].filter(function (n) { return n[0] !== "."; });
+        this.echo(list.join("  "));
+      } else if (vfs[target] !== undefined) this.echo(target);
+      else this.error("ls: cannot access '" + (dirArg || "") + "': No such file or directory");
     },
     cd: function (arg) {
       var nt = resolvePath(arg || "/");
