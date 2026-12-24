@@ -70,8 +70,9 @@ $(function () {
     var $v86 = $('<div id="v86-wrap" style="height:100%;display:flex;flex-direction:column;background:#000;">' +
       '<div style="padding:4px 8px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;font-size:12px;">' +
       '<span>v86 Tiny Linux</span><button id="v86-close" type="button">Exit v86</button></div>' +
-      '<div id="v86-screen" style="flex:1;overflow:auto;color:#ccc;font-family:monospace;padding:8px;"><div>loading...</div><canvas style="display:none;"></canvas></div></div>');
+      '<div id="v86-screen" tabindex="0" style="flex:1;overflow:auto;color:#ccc;font-family:monospace;padding:8px;outline:none;"><div>loading...</div><canvas style="display:none;"></canvas></div></div>');
     $console.append($v86);
+    $("#v86-screen").focus();
     $("#v86-close").on("click", function () {
       $v86.remove();
       $("#console-term").show();
@@ -80,7 +81,7 @@ $(function () {
       .done(function () {
         var memMb = (!navigator.deviceMemory || navigator.deviceMemory >= 2) ? 512 : 128;
         var V86Ctor = window.V86 || window.V86Starter;
-        new V86Ctor({
+        var emu = new V86Ctor({
           wasm_path: "v86/v86.wasm",
           memory_size: memMb * 1024 * 1024,
           vga_memory_size: 2 * 1024 * 1024,
@@ -90,6 +91,18 @@ $(function () {
           cdrom: { url: "v86/linux.iso" },
           autostart: true
         });
+        var shrcSent = false;
+        var timer = setInterval(function () {
+          if (shrcSent || !document.getElementById("v86-screen")) { clearInterval(timer); return; }
+          var txt = $("#v86-screen").text();
+          if (txt.indexOf("/root%") !== -1 || txt.indexOf("# ") !== -1) {
+            shrcSent = true;
+            clearInterval(timer);
+            emu.keyboard_send_text(
+              "mkdir -p /workspace && printf 'v86 Tiny Linux (jbo wiki)\\nType ls, uname -a, or explore /workspace.\\n' > /workspace/.motd.v86.txt && printf 'clear\\ncat /workspace/.motd.v86.txt\\n' > /workspace/.shrc && sh /workspace/.shrc\n"
+            );
+          }
+        }, 500);
       })
       .fail(function () {
         $v86.remove();
