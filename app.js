@@ -11,6 +11,16 @@ $(function () {
     $.get(entry.file)
       .done(function (md) {
         $("#content").html(marked.parse(md));
+        $("#content pre").each(function () {
+          var $pre = $(this);
+          var code = $pre.text().trim();
+          var $btn = $('<button type="button" style="float:right;margin:4px;padding:2px 8px;cursor:pointer;">Run</button>');
+          $btn.on("click", function () {
+            logLine("jbo> " + code.replace(/\n+/g, " "));
+            logLine("[run] " + code.split("\n")[0] + (code.indexOf("\n") >= 0 ? " ..." : ""));
+          });
+          $pre.prepend($btn);
+        });
       })
       .fail(function () {
         $("#content").html("<h1>404</h1><p>Page not found: <code>" + slug + "</code></p>");
@@ -25,9 +35,21 @@ $(function () {
 
   $.getJSON("pages/manifest.json").done(function (data) {
     pages = data;
-    var $nav = $("#nav-list").empty();
+    var groups = {};
     pages.forEach(function (p) {
-      $nav.append('<li><a href="#/' + p.slug + '">' + p.title + '</a></li>');
+      var g = p.group || "Pages";
+      if (!groups[g]) groups[g] = [];
+      groups[g].push(p);
+    });
+    var $nav = $("#nav-list").empty();
+    Object.keys(groups).forEach(function (g) {
+      var $det = $('<details open><summary style="cursor:pointer;font-weight:600;margin:6px 0;">' + g + '</summary></details>');
+      var $ul = $('<ul style="padding-left:12px;margin:4px 0;"></ul>');
+      groups[g].forEach(function (p) {
+        $ul.append('<li><a href="#/' + p.slug + '">' + p.title + '</a></li>');
+      });
+      $det.append($ul);
+      $nav.append($det);
     });
     loadPage(currentSlug());
   });

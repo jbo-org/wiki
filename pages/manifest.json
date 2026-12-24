@@ -1,5 +1,5 @@
 [
-  { "slug": "index", "title": "Home", "file": "pages/index.md" },
-  { "slug": "language", "title": "Language Reference", "file": "pages/language.md" },
-  { "slug": "stdlib", "title": "Standard Library", "file": "pages/stdlib.md" }
+  { "slug": "index", "title": "Home", "group": "Getting Started", "file": "pages/index.md" },
+  { "slug": "language", "title": "Language Reference", "group": "Documentation", "file": "pages/language.md" },
+  { "slug": "stdlib", "title": "Standard Library", "group": "Documentation", "file": "pages/stdlib.md" }
 ]
