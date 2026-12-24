@@ -6,15 +6,15 @@ $(function () {
     "/pages": ["index.md", "language.md", "stdlib.md"],
     "/examples": ["hello.jbo"],
     "/examples/hello.jbo": 'cusku "coi rodo".\n1 + 2 * 3.\n',
-    "/workspace": ["motd.txt", ".dshrc", ".motd.v86.txt", ".shrc"],
-    "/workspace/motd.txt": [
+    "/workspace": [".motd.dsh.txt", ".dshrc", ".motd.v86.txt", ".shrc"],
+    "/workspace/.motd.dsh.txt": [
       "jbo wiki console",
       "This is a glorified jbo interpreter & FS shell (not real bash/zsh).",
       "Type 'help' for commands.",
       "Type 'ls' to list files.",
       "Type 'v86' to boot a tiny Linux VM in this console."
     ].join("\n"),
-    "/workspace/.dshrc": "cat /workspace/motd.txt",
+    "/workspace/.dshrc": "cat /workspace/.motd.dsh.txt",
     "/workspace/.motd.v86.txt": "v86 Tiny Linux (jbo wiki)\nShared /workspace/ mounted from wiki VFS.\n",
     "/workspace/.shrc": "clear\ncat /workspace/.motd.v86.txt"
   };
