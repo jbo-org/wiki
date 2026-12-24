@@ -8,4 +8,7 @@
 }
 body { background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; margin: 0; }
 a { color: var(--accent); }
-pre, code { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; }
+code { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 2px 5px; }
+pre { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 12px; overflow: auto; }
+pre code { border: 0; padding: 0; }
+select { background: var(--panel); color: var(--fg); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; }
