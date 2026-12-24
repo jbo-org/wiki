@@ -18,6 +18,8 @@
     .console-input input { flex: 1; background: transparent; border: 0; color: var(--fg); font-family: inherit; padding: 8px 4px; outline: none; }
   </style>
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jquery.terminal/js/jquery.terminal.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jquery.terminal/css/jquery.terminal.min.css">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
 <body>
@@ -34,11 +36,7 @@
     </aside>
     <main id="content" class="content">Loading...</main>
     <section class="console">
-      <div id="console-log" class="console-log">jbo wiki console. Type 'help', 'ls', or 'open &lt;slug&gt;'.</div>
-      <form id="console-form" class="console-input">
-        <span>jbo&gt;</span>
-        <input id="console-cmd" type="text" autocomplete="off" placeholder="help">
-      </form>
+      <div id="console-term" style="height:100%;width:100%;"></div>
     </section>
   </div>
   <script src="app.js"></script>

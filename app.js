@@ -1,7 +1,5 @@
 $(function () {
   var pages = [];
-  var history = [];
-  var histIdx = -1;
   var cwd = "/pages";
   var vfs = {
     "/": ["pages", "examples"],
@@ -9,6 +7,7 @@ $(function () {
     "/examples": ["hello.jbo"],
     "/examples/hello.jbo": 'cusku "coi rodo".\n1 + 2 * 3.\n'
   };
+  var term = null;
 
   function resolvePath(p) {
     if (!p || p === ".") return cwd;
@@ -22,23 +21,16 @@ $(function () {
     return h.replace(/^#\/?/, "") || "index";
   }
 
-  function logLine(text) {
-    var $log = $("#console-log");
-    $log.append("\n" + text);
-    $log.scrollTop($log[0].scrollHeight);
-  }
-
   function runJboSnippet(code) {
-    var lines = code.split(/\n+/);
-    lines.forEach(function (ln) {
+    code.split(/\n+/).forEach(function (ln) {
       ln = $.trim(ln);
       if (!ln || ln[0] === "#") return;
       var m = ln.match(/^cusku\s+"([^"]*)"\.?$/);
-      if (m) { logLine(m[1]); return; }
+      if (m) { term.echo(m[1]); return; }
       if (/^[0-9+\-*/().\s]+$/.test(ln.replace(/\.$/, ""))) {
-        try { logLine(String(Function("return (" + ln.replace(/\.$/, "") + ")")())); return; } catch (_) {}
+        try { term.echo(String(Function("return (" + ln.replace(/\.$/, "") + ")")())); return; } catch (_) {}
       }
-      logLine("[jbo] " + ln);
+      term.echo("[jbo] " + ln);
     });
   }
 
@@ -53,8 +45,7 @@ $(function () {
           var code = $pre.text().trim();
           var $btn = $('<button type="button" style="float:right;margin:4px;padding:2px 8px;cursor:pointer;">Run</button>');
           $btn.on("click", function () {
-            logLine("jbo> jbo --run");
-            runJboSnippet(code);
+            if (term) { term.echo("jbo> jbo --run"); runJboSnippet(code); }
           });
           $pre.prepend($btn);
         });
@@ -63,6 +54,54 @@ $(function () {
         $("#content").html("<h1>404</h1><p>Page not found: <code>" + slug + "</code></p>");
       });
   }
+
+  term = $("#console-term").terminal({
+    help: function () {
+      this.echo("Commands: help, ls [dir], cd <dir>, pwd, cat <file>, open <slug>, jbo [--run] <file|--eval>, clear");
+    },
+    pwd: function () { this.echo(cwd); },
+    ls: function (arg) {
+      var target = resolvePath(arg);
+      if (Array.isArray(vfs[target])) this.echo(vfs[target].join("  "));
+      else if (vfs[target] !== undefined) this.echo(target);
+      else this.error("ls: cannot access '" + (arg || "") + "': No such file or directory");
+    },
+    cd: function (arg) {
+      var nt = resolvePath(arg || "/");
+      if (Array.isArray(vfs[nt])) cwd = nt;
+      else this.error("cd: no such directory: " + (arg || "/"));
+    },
+    cat: function (arg) {
+      var fp = resolvePath(arg);
+      if (typeof vfs[fp] === "string") this.echo(vfs[fp]);
+      else this.error("cat: " + (arg || "") + ": No such file");
+    },
+    open: function (slug) {
+      if (slug) window.location.hash = "#/" + slug;
+    },
+    jbo: function () {
+      var args = Array.prototype.slice.call(arguments).join(" ");
+      var ev = args.match(/--eval\s+"([^"]*)"/);
+      if (ev) runJboSnippet(ev[1]);
+      else {
+        var last = arguments[arguments.length - 1];
+        if (last && typeof vfs[resolvePath(last)] === "string") runJboSnippet(vfs[resolvePath(last)]);
+        else this.echo('Usage: jbo --run <file> | jbo --eval "..."');
+      }
+    }
+  }, {
+    greetings: "jbo wiki console (jQuery Terminal). Type 'help', 'ls', or 'open <slug>'.",
+    prompt: "jbo> ",
+    completion: function (string, callback) {
+      var cmd = this.get_command();
+      var parts = cmd.trim().split(/\s+/);
+      if (parts[0] === "open") return callback(pages.map(function (p) { return p.slug; }));
+      if (parts[0] === "ls" || parts[0] === "cd" || parts[0] === "cat" || parts[0] === "jbo") {
+        return callback(Array.isArray(vfs[cwd]) ? vfs[cwd] : []);
+      }
+      callback(["help", "ls", "cd", "pwd", "cat", "open", "jbo", "clear"]);
+    }
+  });
 
   $.getJSON("pages/manifest.json").done(function (data) {
     pages = data;
@@ -91,91 +130,5 @@ $(function () {
 
   $("#theme-select").on("change", function () {
     $("#theme-css").attr("href", $(this).val());
-  });
-
-  $("#console-cmd").on("keydown", function (e) {
-    if (e.key === "ArrowUp") {
-      e.preventDefault();
-      if (history.length && histIdx < history.length - 1) {
-        histIdx++;
-        $(this).val(history[history.length - 1 - histIdx]);
-      }
-      return;
-    }
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      if (histIdx > 0) {
-        histIdx--;
-        $(this).val(history[history.length - 1 - histIdx]);
-      } else {
-        histIdx = -1;
-        $(this).val("");
-      }
-      return;
-    }
-    if (e.key !== "Tab") return;
-    e.preventDefault();
-    var val = $(this).val();
-    var cmds = ["help", "ls", "cd", "pwd", "cat", "open", "jbo", "clear"];
-    var endsSpace = /\s$/.test(val);
-    var parts = val.trim() ? val.trim().split(/\s+/) : [];
-    var list = [];
-    if (parts.length === 0 || (parts.length === 1 && !endsSpace)) {
-      list = cmds;
-    } else if (parts[0] === "open") {
-      list = pages.map(function (p) { return p.slug; });
-    } else if (parts[0] === "ls" || parts[0] === "cd" || parts[0] === "cat" || parts[0] === "jbo") {
-      list = Array.isArray(vfs[cwd]) ? vfs[cwd] : [];
-    }
-    var prefix = endsSpace ? "" : (parts[parts.length - 1] || "");
-    var matches = list.filter(function (item) { return item.indexOf(prefix) === 0; });
-    if (matches.length === 1) {
-      var head = (parts.length <= 1 && !endsSpace) ? "" : (endsSpace ? val : parts.slice(0, -1).join(" ") + " ");
-      $(this).val(head + matches[0] + (head === "" ? " " : ""));
-    } else if (matches.length > 1) {
-      logLine(matches.join("  "));
-    }
-  });
-
-  $("#console-form").on("submit", function (e) {
-    e.preventDefault();
-    var raw = $.trim($("#console-cmd").val());
-    $("#console-cmd").val("");
-    if (!raw) return;
-    history.push(raw);
-    histIdx = -1;
-    logLine("jbo> " + raw);
-    var parts = raw.split(/\s+/);
-    var cmd = parts[0];
-    if (cmd === "help") {
-      logLine("Commands: help, ls [dir], cd <dir>, pwd, cat <file>, open <slug>, jbo [--run] <file|--eval>, clear");
-    } else if (cmd === "pwd") {
-      logLine(cwd);
-    } else if (cmd === "ls") {
-      var target = resolvePath(parts[1]);
-      if (Array.isArray(vfs[target])) logLine(vfs[target].join("  "));
-      else if (vfs[target] !== undefined) logLine(target);
-      else logLine("ls: cannot access '" + (parts[1] || "") + "': No such file or directory");
-    } else if (cmd === "cd") {
-      var nt = resolvePath(parts[1] || "/");
-      if (Array.isArray(vfs[nt])) cwd = nt;
-      else logLine("cd: no such directory: " + (parts[1] || "/"));
-    } else if (cmd === "cat" && parts[1]) {
-      var fp = resolvePath(parts[1]);
-      if (typeof vfs[fp] === "string") logLine(vfs[fp]);
-      else logLine("cat: " + parts[1] + ": No such file");
-    } else if (cmd === "open" && parts[1]) {
-      window.location.hash = "#/" + parts[1];
-    } else if (cmd === "jbo") {
-      var ev = raw.match(/--eval\s+"([^"]*)"/);
-      if (ev) runJboSnippet(ev[1]);
-      else if (parts[parts.length - 1] && typeof vfs[resolvePath(parts[parts.length - 1])] === "string")
-        runJboSnippet(vfs[resolvePath(parts[parts.length - 1])]);
-      else logLine("Usage: jbo --run <file> | jbo --eval \"...\"");
-    } else if (cmd === "clear") {
-      $("#console-log").text("");
-    } else {
-      logLine("Unknown command: " + cmd);
-    }
   });
 });
