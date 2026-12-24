@@ -1,0 +1,5 @@
+[
+  { "slug": "index", "title": "Home", "file": "pages/index.md" },
+  { "slug": "language", "title": "Language Reference", "file": "pages/language.md" },
+  { "slug": "stdlib", "title": "Standard Library", "file": "pages/stdlib.md" }
+]

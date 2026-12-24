@@ -1,0 +1,11 @@
+:root {
+  --bg: #ffffff;
+  --fg: #1f2328;
+  --muted: #656d76;
+  --panel: #f6f8fa;
+  --border: #d0d7de;
+  --accent: #0969da;
+}
+body { background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; margin: 0; }
+a { color: var(--accent); }
+pre, code { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; }
